@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="nl"><head><meta charset="utf-8"><title>Stroopwafel Slang</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<style>
+html,body{margin:0;min-height:100%;background:#14101f;color:#fff;font-family:"Arial Black",system-ui,sans-serif;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+body{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;padding:12px;box-sizing:border-box}
+canvas{width:min(92vw,56vh,400px);aspect-ratio:1;border:4px solid #111;border-radius:12px;background:#2a2438}
+#sc{margin:10px 0;font-size:18px}
+.back{position:fixed;top:max(10px,env(safe-area-inset-top));left:12px;color:#ffd23f;text-decoration:none}
+#pad{display:flex;flex-direction:column;align-items:center;gap:6px;margin-top:12px}#pad div{display:flex;gap:6px}
+button{width:64px;height:54px;font-size:22px;border:3px solid #111;border-radius:12px;background:#ffd23f;box-shadow:0 3px 0 #000}
+</style></head><body>
+<a class="back" href="index.html">← Menu</a>
+<div id="sc"></div><canvas id="c" width="400" height="400"></canvas>
+<div id="pad"><button data-d="0,-1">▲</button><div><button data-d="-1,0">◀</button><button data-d="0,1">▼</button><button data-d="1,0">▶</button></div></div>
+<script>
+const c=document.getElementById("c"),x=c.getContext("2d"),N=20,S=20;
+let s,d,nd,f,sc,dead,best=0;try{best=+localStorage.getItem("sb")||0}catch(e){}
+function init(){s=[{x:10,y:10},{x:9,y:10},{x:8,y:10}];d=nd={x:1,y:0};sc=0;dead=0;food()}
+function food(){do{f={x:Math.random()*N|0,y:Math.random()*N|0}}while(s.some(p=>p.x==f.x&&p.y==f.y))}
+function go(dx,dy){if(dead){init();return}if(dx==-d.x&&dy==-d.y)return;nd={x:dx,y:dy}}
+function step(){if(dead)return;d=nd;const h={x:s[0].x+d.x,y:s[0].y+d.y};
+if(h.x<0||h.y<0||h.x>=N||h.y>=N||s.some(p=>p.x==h.x&&p.y==h.y)){dead=1;best=Math.max(best,sc);try{localStorage.setItem("sb",best)}catch(e){}return}
+s.unshift(h);if(h.x==f.x&&h.y==f.y){sc++;food()}else s.pop()}
+function draw(){x.fillStyle="#2a2438";x.fillRect(0,0,400,400);x.fillStyle="#352e47";
+for(let i=0;i<N;i++)for(let j=0;j<N;j++)if((i+j)%2)x.fillRect(i*S,j*S,S,S);
+x.strokeStyle="#111";x.lineWidth=2;x.fillStyle="#d9a066";x.beginPath();x.arc(f.x*S+10,f.y*S+10,8,0,7);x.fill();x.stroke();
+x.beginPath();x.moveTo(f.x*S+4,f.y*S+10);x.lineTo(f.x*S+16,f.y*S+10);x.moveTo(f.x*S+10,f.y*S+4);x.lineTo(f.x*S+10,f.y*S+16);x.stroke();
+s.forEach((p,i)=>{x.fillStyle=i?"#5fe0a0":"#ffd23f";x.fillRect(p.x*S+1,p.y*S+1,S-2,S-2);x.strokeRect(p.x*S+1,p.y*S+1,S-2,S-2)});
+document.getElementById("sc").textContent="Score "+sc+"   Beste "+best;
+if(dead){x.fillStyle="rgba(0,0,0,.6)";x.fillRect(0,0,400,400);x.fillStyle="#fff";x.textAlign="center";x.font="900 30px Arial Black";x.fillText("Game over",200,190);x.font="900 16px Arial Black";x.fillText("Tik om opnieuw te spelen",200,225)}}
+addEventListener("keydown",e=>{const m={ArrowUp:[0,-1],KeyW:[0,-1],ArrowDown:[0,1],KeyS:[0,1],ArrowLeft:[-1,0],KeyA:[-1,0],ArrowRight:[1,0],KeyD:[1,0]}[e.code];if(m){go(m[0],m[1]);e.preventDefault()}});
+document.querySelectorAll("#pad button").forEach(k=>k.addEventListener("pointerdown",e=>{const q=k.dataset.d.split(",").map(Number);go(q[0],q[1]);e.preventDefault()}));
+let tx,ty;addEventListener("touchstart",e=>{tx=e.touches[0].clientX;ty=e.touches[0].clientY},{passive:true});
+addEventListener("touchend",e=>{const a=e.changedTouches[0].clientX-tx,b=e.changedTouches[0].clientY-ty;if(Math.max(Math.abs(a),Math.abs(b))<25)return;Math.abs(a)>Math.abs(b)?go(a>0?1:-1,0):go(0,b>0?1:-1)});
+c.addEventListener("pointerdown",()=>{if(dead)init()});
+init();(function loop(){step();draw();setTimeout(loop,Math.max(65,130-sc*2))})();
+</script></body></html>
